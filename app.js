@@ -14,7 +14,7 @@ const betrag = s => { const n = parseFloat(String(s || "").replace(/\s/g, "").re
 const cm = name => `https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`;
 const SETREIHE = ["base1", "base2", "base3", "base5", "gym1", "gym2", "neo1", "basep"];
 const TEST = new URLSearchParams(location.search).has("test");
-const VERSION = "1.44 (16.11.2026)";      // in den Einstellungen sichtbar – hilft beim Prüfen, ob die neue Fassung geladen ist
+const VERSION = "1.45 (10.12.2026)";      // in den Einstellungen sichtbar – hilft beim Prüfen, ob die neue Fassung geladen ist
 
 const lies = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
@@ -465,30 +465,30 @@ function verlauf() {
 }
 
 // ---------- Tabs, Filter ----------
-function zeigeTab(name) {
+function zeigeTab(name, nachOben = true) {
   if (!["sammlung", "sets", "einkaufen", "verkaufen", "verlauf"].includes(name)) name = "sammlung";
   tab = name;
   document.querySelectorAll("[data-tab]").forEach(b => { b.setAttribute("aria-selected", b.dataset.tab === name); b.tabIndex = b.dataset.tab === name ? 0 : -1; });
   document.querySelectorAll(".panel").forEach(p => { p.hidden = p.id !== "panel-" + name; });
-  if (location.hash.slice(1) !== name) history.replaceState(null, "", location.search + "#" + name);
-  const p = $("panel-" + name); if (p.getBoundingClientRect().top < 0) p.scrollIntoView();
+  const p = $("panel-" + name); if (nachOben && p.getBoundingClientRect().top < 0) p.scrollIntoView();
 }
-document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) zeigeTab(b.dataset.tab); });
-$("suche").addEventListener("input", () => { if (!["sammlung", "einkaufen"].includes(tab)) zeigeTab("sammlung"); alles(); });
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab !== tab) navigiere(() => zeigeTab(b.dataset.tab)); });
+$("suche").addEventListener("input", () => { if (!["sammlung", "einkaufen"].includes(tab)) navigiere(() => zeigeTab("sammlung")); alles(); });
 ["s-set", "s-sprache", "s-sort", "s-doppelt", "s-fehlend", "e-set", "e-sort"].forEach(id => $(id).addEventListener("input", alles));
 $("s-fehlend").addEventListener("change", e => { merke("fehlende-zeigen", e.target.checked ? "1" : ""); if (e.target.checked) { $("s-sort").value = "set"; alles(); } });
 $("s-fehlend").checked = lies("fehlende-zeigen") === "1";
 document.querySelectorAll("[data-stufe]").forEach(b => b.addEventListener("click", () => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); alles(); }));
 $("sets").addEventListener("click", zeigeSet);
 $("weitere-sets").addEventListener("click", zeigeSet);
-$("binder-knopf").addEventListener("click", () => {
+$("binder-knopf").addEventListener("click", () => navigiere(() => {
   $("s-set").value = ""; $("suche").value = ""; $("s-sort").value = "binder"; alles(); zeigeTab("sammlung");
-});
+}));
 function zeigeSet(e) {   // Set antippen: in der Sammlung als Checkliste zeigen
   const b = e.target.closest("[data-set]"); if (b) setInSammlung(b.dataset.set);
 }
 // Set in der Sammlung als Checkliste zeigen; mit key: zur Karte scrollen und sie kurz hervorheben
-function setInSammlung(set, key) {
+function setInSammlung(set, key) { navigiere(() => setZeigen(set, key)); }
+function setZeigen(set, key) {
   $("s-set").value = set;
   if ($("s-set").value !== set) $("s-set").value = "anderes";   // Set ohne eigenen Eintrag im Filter
   $("suche").value = ""; $("s-sprache").value = ""; $("s-doppelt").checked = false; $("s-fehlend").checked = true; $("s-sort").value = "set";
@@ -496,6 +496,88 @@ function setInSammlung(set, key) {
   const k = key && [...document.querySelectorAll("#s-raster [data-key]")].find(b => b.dataset.key === key);
   // nach dem Schließen des Dialogs (der den Fokus zurücksetzt) zur Karte scrollen
   if (k) setTimeout(() => { k.scrollIntoView({ block: "center" }); k.classList.add("markiert"); setTimeout(() => k.classList.remove("markiert"), 2500); }, 80);
+}
+
+// ---------- Navigation: Zurück-Taste am Handy und im Browser ----------
+// Jeder Wechsel von Tab oder Set und jedes Fenster bekommt einen Eintrag im Verlauf. „Zurück“ schließt zuerst
+// das oberste Fenster, dann kommt die vorige Ansicht (mit Scroll-Position). Ganz am Anfang beendet erst ein
+// zweites „Zurück“ die App – vorher geht es zur Startansicht. (Gleich gebaut wie in der Hot-Wheels-App.)
+const FELDER = ["suche", "s-set", "s-sprache", "s-sort", "s-doppelt", "s-fehlend"];
+function ansichtLesen() {
+  const a = { tab, y: Math.round(scrollY) };
+  for (const id of FELDER) a[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value;
+  return a;
+}
+function ansichtSetzen(a) {
+  for (const id of FELDER) { if ($(id).type === "checkbox") $(id).checked = !!a[id]; else $(id).value = a[id] ?? ""; }
+  if (!$("s-sort").value) $("s-sort").value = "wert";
+  zeigeTab(a.tab, false); alles();
+  requestAnimationFrame(() => scrollTo(0, a.y || 0));
+}
+const tiefe = () => history.state?.tiefe || 0;
+const adresse = () => location.search + "#" + tab;
+function merkeAnsicht() { history.replaceState({ ...(history.state || {}), ansicht: ansichtLesen() }, "", adresse()); }
+function neueAnsicht() { history.pushState({ ansicht: ansichtLesen(), tiefe: tiefe() + 1 }, "", adresse()); naviLeiste(); }
+// Ansicht wechseln: jetzige merken (mit Scroll-Position), ändern, neuen Eintrag anlegen
+function navigiere(aenderung) { merkeAnsicht(); aenderung(); neueAnsicht(); }
+const istStart = a => a.tab === "sammlung" && !a.suche && !a["s-set"] && !a["s-sprache"] && !a["s-doppelt"] && a["s-sort"] !== "binder";
+const startAnsicht = () => ({ tab: "sammlung", suche: "", "s-set": "", "s-sprache": "", "s-sort": $("s-fehlend").checked ? "set" : "wert", "s-doppelt": false, "s-fehlend": $("s-fehlend").checked, y: 0 });
+
+// Fenster: beim Öffnen ein Eintrag, beim Schließen (Knopf, Esc, Tippen daneben) wieder weg
+const offeneFenster = [];
+// gerade geschlossene Fenster sofort austragen (das „close“-Ereignis kommt erst etwas später)
+const aufraeumen = () => { for (let i = offeneFenster.length - 1; i >= 0; i--) if (!offeneFenster[i].open) offeneFenster.splice(i, 1); };
+const zeigeModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () {
+  zeigeModal.call(this);
+  aufraeumen();
+  if (!offeneFenster.includes(this)) offeneFenster.push(this);
+  const st = history.state || {}, n = offeneFenster.length;
+  // gerade ein Fenster zu und gleich das nächste auf (z. B. Karte → Verkaufen): Eintrag weiterverwenden
+  if (st.dlg && st.dlg >= n) history.replaceState({ ...st, dlg: n }, "");
+  else history.pushState({ ansicht: ansichtLesen(), dlg: n, tiefe: tiefe() + 1 }, "", adresse());
+};
+let stillZurueck = false;
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => {
+  const i = offeneFenster.indexOf(d); if (i >= 0) offeneFenster.splice(i, 1);
+  setTimeout(() => {   // erst nach dem Klick prüfen – vielleicht öffnet er gleich das nächste Fenster
+    const st = history.state || {};
+    if (st.dlg && st.dlg > offeneFenster.length) { stillZurueck = true; history.back(); }
+  }, 0);
+}));
+window.addEventListener("popstate", e => {
+  if (stillZurueck) { stillZurueck = false; return; }
+  const st = e.state || {};
+  aufraeumen();
+  if (offeneFenster.length > (st.dlg || 0)) { offeneFenster.at(-1).close(); return; }   // oberstes Fenster zu
+  if (st.dlg && offeneFenster.length < st.dlg) { history.back(); return; }              // Eintrag eines längst geschlossenen Fensters
+  if (st.wurzel) {
+    if (!istStart(ansichtLesen())) {   // erst zur Startansicht, dann beenden
+      ansichtSetzen(startAnsicht()); history.pushState({ ansicht: ansichtLesen(), tiefe: 1 }, "", adresse()); naviLeiste();
+    } else toast("Zum Beenden nochmal „Zurück“");
+    return;
+  }
+  if (st.ansicht) ansichtSetzen(st.ansicht);
+  naviLeiste();
+});
+let scrollZeit;
+window.addEventListener("scroll", () => { clearTimeout(scrollZeit); scrollZeit = setTimeout(() => { if (!offeneFenster.length && !history.state?.dlg) merkeAnsicht(); }, 250); }, { passive: true });
+// Set gewählt: neuer Eintrag; sonstige Filter: nur die jetzige Ansicht aktualisieren
+for (const id of FELDER) $(id).addEventListener("change", () => { if (id === "s-set") neueAnsicht(); else { merkeAnsicht(); naviLeiste(); } });
+
+// Leiste über der Sammlung: Zurück, was gerade gefiltert ist, und „Alle Karten“
+function naviLeiste() {
+  const a = ansichtLesen(), zurueck = tiefe() > 1, gefiltert = !istStart({ ...a, tab: "sammlung" });
+  const el = $("s-navi"); el.hidden = !zurueck && !gefiltert;
+  if (el.hidden) return;
+  const opt = o => $(o).selectedOptions[0]?.text || "";
+  const was = [a.suche && `Suche „${a.suche}“`, a["s-set"] && opt("s-set"), a["s-sprache"] && opt("s-sprache"),
+    a["s-doppelt"] && "Doppelte", a["s-sort"] === "binder" && "Wie im Binder"].filter(Boolean).join(" · ");
+  el.innerHTML = `${zurueck ? `<button type="button" class="knopf" id="n-zurueck">‹ Zurück</button>` : ""}
+    <span class="navi-was">${esc(was)}</span>
+    ${gefiltert ? `<button type="button" class="knopf" id="n-alle">✕ Alle Karten</button>` : ""}`;
+  if (zurueck) $("n-zurueck").onclick = () => history.back();
+  if (gefiltert) $("n-alle").onclick = () => navigiere(() => ansichtSetzen(startAnsicht()));
 }
 
 // ---------- Dialoge ----------
@@ -1234,9 +1316,13 @@ function starteAnzeige() {
     $("e-set").insertAdjacentHTML("beforeend", opt);
     zeigeTab(location.hash.slice(1));
     angezeigt = true;
+    alles();
+    // Verlauf: unten die „Wurzel“ (fängt das letzte Zurück ab), darüber die Startansicht
+    history.replaceState({ ansicht: ansichtLesen(), tiefe: 0, wurzel: true }, "", adresse());
+    history.pushState({ ansicht: ansichtLesen(), tiefe: 1 }, "", adresse());
   }
   $("fab-pruefen").hidden = false;
-  alles();
+  alles(); naviLeiste();
 }
 // „App aktualisieren“: neueste Fassung von GitHub holen, alte Kopien verwerfen, neu laden
 async function aktualisieren() {
@@ -1283,7 +1369,7 @@ document.addEventListener("visibilitychange", async () => {
 async function start() {
   if (TEST) {
     speicher = new TestSpeicher("../");
-    window.testSpeicher = speicher; window.testHaken = haken;   // für Tests am PC
+    window.testSpeicher = speicher; window.testHaken = haken; window.testFenster = offeneFenster;   // für Tests am PC
     EINST.gemini = EINST.gemini || "test";
   }
   // Kartenverzeichnis: mitgeliefert, oder eine neuere Fassung, die die App schon einmal aus dem Repo geholt hat
@@ -1304,5 +1390,4 @@ async function start() {
     }).catch(() => {});
   }
 }
-window.addEventListener("hashchange", () => zeigeTab(location.hash.slice(1)));
 start();

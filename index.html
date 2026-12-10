@@ -70,6 +70,9 @@ header { display: grid; gap: 6px; }
 .werkzeug { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 .werkzeug select, .formular select, .formular input, .formular textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+.navi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.navi[hidden] { display: none; }
+.navi-was { font-weight: 700; flex: 1 1 auto; min-width: 0; }
 .treffer { margin-left: auto; font-size: 0.88rem; color: var(--muted); }
 .chip-knopf { font-weight: 700; font-size: 0.88rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; cursor: pointer; }
 .chip-knopf[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -241,6 +244,7 @@ dialog::backdrop { background: rgb(8 10 16 / 0.7); }
   </div>
 
   <div class="panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung">
+    <div class="navi" id="s-navi" hidden></div>
     <div class="werkzeug">
       <select id="s-set" aria-label="Set"><option value="">Alle Sets</option></select>
       <select id="s-sprache" aria-label="Sprache"><option value="">Alle Sprachen</option><option value="DE">Deutsch</option><option value="EN">Englisch</option><option value="FR">Französisch</option><option value="IT">Italienisch</option><option value="ES">Spanisch</option><option value="PT">Portugiesisch</option><option value="NL">Niederländisch</option><option value="JP">Japanisch</option><option value="KO">Koreanisch</option><option value="ZH">Chinesisch</option></select>
