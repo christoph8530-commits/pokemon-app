@@ -14,7 +14,7 @@ const betrag = s => { const n = parseFloat(String(s || "").replace(/\s/g, "").re
 const cm = name => `https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`;
 const SETREIHE = ["base1", "base2", "base3", "base5", "gym1", "gym2", "neo1", "basep"];
 const TEST = new URLSearchParams(location.search).has("test");
-const VERSION = "1.45 (10.12.2026)";      // in den Einstellungen sichtbar – hilft beim Prüfen, ob die neue Fassung geladen ist
+const VERSION = "1.46 (10.12.2026)";      // in den Einstellungen sichtbar – hilft beim Prüfen, ob die neue Fassung geladen ist
 
 const lies = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
@@ -567,6 +567,7 @@ for (const id of FELDER) $(id).addEventListener("change", () => { if (id === "s-
 
 // Leiste über der Sammlung: Zurück, was gerade gefiltert ist, und „Alle Karten“
 function naviLeiste() {
+  filterKnopf();
   const a = ansichtLesen(), zurueck = tiefe() > 1, gefiltert = !istStart({ ...a, tab: "sammlung" });
   const el = $("s-navi"); el.hidden = !zurueck && !gefiltert;
   if (el.hidden) return;
@@ -579,6 +580,16 @@ function naviLeiste() {
   if (zurueck) $("n-zurueck").onclick = () => history.back();
   if (gefiltert) $("n-alle").onclick = () => navigiere(() => ansichtSetzen(startAnsicht()));
 }
+
+// ---------- Bedienung am Handy: Filter zum Aufklappen, Knopf „nach oben“ ----------
+function filterKnopf() {
+  const n = [$("s-set").value, $("s-sprache").value, $("s-doppelt").checked, $("s-fehlend").checked, $("s-sort").value === "binder"].filter(Boolean).length, offen = $("s-werkzeug").classList.contains("offen");
+  $("s-filter-knopf").textContent = `Filter${n ? ` (${n})` : ""} ${offen ? "▴" : "▾"}`;
+  $("s-filter-knopf").setAttribute("aria-expanded", String(offen));
+}
+$("s-filter-knopf").addEventListener("click", () => { $("s-werkzeug").classList.toggle("offen"); filterKnopf(); });
+window.addEventListener("scroll", () => { $("nach-oben").hidden = scrollY < 900; }, { passive: true });
+$("nach-oben").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
 
 // ---------- Dialoge ----------
 document.querySelectorAll("dialog").forEach(d => {

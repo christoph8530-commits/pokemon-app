@@ -73,6 +73,15 @@ header { display: grid; gap: 6px; }
 .navi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .navi[hidden] { display: none; }
 .navi-was { font-weight: 700; flex: 1 1 auto; min-width: 0; }
+.filter-knopf { display: none; }
+@media (max-width: 700px) {
+  .filter-knopf { display: inline-flex; }
+  .werkzeug.klappbar:not(.offen) > :not(.filter-knopf):not(.treffer) { display: none; }
+}
+.nach-oben { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 10; width: 50px; height: 50px;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.4rem; font-weight: 800;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); cursor: pointer; }
+.nach-oben[hidden] { display: none; }
 .treffer { margin-left: auto; font-size: 0.88rem; color: var(--muted); }
 .chip-knopf { font-weight: 700; font-size: 0.88rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; cursor: pointer; }
 .chip-knopf[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -245,7 +254,8 @@ dialog::backdrop { background: rgb(8 10 16 / 0.7); }
 
   <div class="panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung">
     <div class="navi" id="s-navi" hidden></div>
-    <div class="werkzeug">
+    <div class="werkzeug klappbar" id="s-werkzeug">
+      <button type="button" class="knopf filter-knopf" id="s-filter-knopf" aria-expanded="false">Filter ▾</button>
       <select id="s-set" aria-label="Set"><option value="">Alle Sets</option></select>
       <select id="s-sprache" aria-label="Sprache"><option value="">Alle Sprachen</option><option value="DE">Deutsch</option><option value="EN">Englisch</option><option value="FR">Französisch</option><option value="IT">Italienisch</option><option value="ES">Spanisch</option><option value="PT">Portugiesisch</option><option value="NL">Niederländisch</option><option value="JP">Japanisch</option><option value="KO">Koreanisch</option><option value="ZH">Chinesisch</option></select>
       <select id="s-sort" aria-label="Sortierung"><option value="wert">Wert</option><option value="set">Set und Nummer</option><option value="name">Name</option><option value="neu">Zuletzt hinzugefügt</option><option value="binder">Wie im Binder</option></select>
@@ -292,6 +302,7 @@ dialog::backdrop { background: rgb(8 10 16 / 0.7); }
   </div>
 </div>
 
+<button type="button" class="nach-oben" id="nach-oben" hidden aria-label="Nach oben">↑</button>
 <div class="fabs"><button type="button" class="fab zweit" id="fab-pruefen" hidden>Prüfen</button><button type="button" class="fab" id="fab" hidden>＋ Karte</button></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
